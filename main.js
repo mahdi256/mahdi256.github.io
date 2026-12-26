@@ -37,7 +37,7 @@ sections.forEach(s => sectionObserver.observe(s));
 
 // Scroll reveal
 const reveals = document.querySelectorAll(
-  '.bcard, .offer, .masonry__item, .region-card, .about__nums div, .intro-text, .intro-img, .workshop-text, .workshop-img, .wmeta-item, .kunit, .kurs-note, .kurs-intro'
+  '.bcard, .offer, .masonry__item, .region-card, .about__nums div, .intro-text, .intro-img, .workshop-text, .workshop-img, .wmeta-item, .kunit, .kurs-note, .kurs-intro, .gutschein-text, .gutschein-card-wrap, .adhs__img, .adhs__body'
 );
 reveals.forEach(el => el.classList.add('reveal'));
 
@@ -52,17 +52,47 @@ const ro = new IntersectionObserver((entries) => {
 
 reveals.forEach(el => ro.observe(el));
 
+// Impressum / Datenschutz modals
+function openModal(id) {
+  document.getElementById('modal-' + id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+});
+
 // Contact form
-function handleSubmit(e) {
+async function handleSubmit(e) {
   e.preventDefault();
-  const btn = e.target.querySelector('button[type="submit"]');
+  const form = e.target;
+  const btn = form.querySelector('button[type="submit"]');
   btn.textContent = 'Wird gesendet …';
   btn.disabled = true;
-  setTimeout(() => {
-    document.getElementById('formSuccess').classList.add('show');
-    e.target.reset();
+
+  try {
+    const response = await fetch('https://formspree.io/f/mwlbalwy', {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { Accept: 'application/json' },
+    });
+
+    if (response.ok) {
+      document.getElementById('formSuccess').classList.add('show');
+      form.reset();
+      setTimeout(() => document.getElementById('formSuccess').classList.remove('show'), 5000);
+    } else {
+      const data = await response.json();
+      const msg = data?.errors?.map(err => err.message).join(', ') || 'Fehler beim Senden. Bitte versuche es erneut.';
+      alert(msg);
+    }
+  } catch {
+    alert('Fehler beim Senden. Bitte versuche es erneut.');
+  } finally {
     btn.textContent = 'Nachricht senden';
     btn.disabled = false;
-    setTimeout(() => document.getElementById('formSuccess').classList.remove('show'), 5000);
-  }, 900);
+  }
 }
